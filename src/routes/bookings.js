@@ -431,7 +431,14 @@ async function processRefund(booking) {
     // generateTxRef in flutterwave.js) — everything else is assumed
     // to be a real Paystack reference. Each provider needs its own
     // refund call, in its own shape.
-    if (booking.payment_reference.startsWith("FLW-")) {
+    if (booking.payment_reference.startsWith("CRD-")) {
+        // Credo refunds aren't automated yet — they're done by hand in
+        // the Credo dashboard (Refunds), so the booking isn't marked
+        // refunded here until that's been sorted.
+        const err = new Error("This booking was paid with Credo. Please refund it from the Credo dashboard (Refunds).");
+        err.status = 400;
+        throw err;
+    } else if (booking.payment_reference.startsWith("FLW-")) {
         // Flutterwave's refund endpoint needs its own internal
         // numeric transaction id, not our tx_ref — verify first to
         // look that up.
