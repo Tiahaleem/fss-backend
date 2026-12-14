@@ -1,3 +1,12 @@
 node_modules/
 .env
 *.log
+
+# Secret key notes - never upload these to GitHub
+*.txt
+*Api_Key*
+*Api Keys*
+*OAuth*
+
+# Junk file from a mistyped command
+r.json()).then(console.log)
