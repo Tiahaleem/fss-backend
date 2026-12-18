@@ -192,6 +192,7 @@ CREATE TABLE trips (
     departure_time  TIME NOT NULL, -- e.g. 06:00 — the daily recurring time
     vehicle_id      UUID REFERENCES vehicles(id), -- the real, specific vehicle assigned to this trip
     driver_id       UUID REFERENCES drivers(id), -- the real, specific driver assigned to this trip
+    vehicle         VARCHAR(80),  -- OLD, unused leftover from before the Vehicles table; kept so this file matches the live database
     total_seats     SMALLINT    NOT NULL,
     status          VARCHAR(10) NOT NULL DEFAULT 'active'
                         CHECK (status IN ('active', 'inactive')),
@@ -327,7 +328,7 @@ CREATE TABLE parcel_bookings (
     to_city         VARCHAR(80)  NOT NULL,
     sender_name     VARCHAR(120) NOT NULL,
     sender_phone    VARCHAR(30)  NOT NULL,
-    sender_email    VARCHAR(255) NOT NULL,
+    sender_email    VARCHAR(255) NOT NULL DEFAULT '',
     receiver_name   VARCHAR(120) NOT NULL,
     receiver_phone  VARCHAR(30)  NOT NULL,
     description     TEXT         NOT NULL,
@@ -377,3 +378,22 @@ CREATE TABLE reviews (
 );
 
 CREATE INDEX idx_reviews_user_id ON reviews(user_id);
+
+
+-- =====================================================================
+-- PENDING PAYMENTS (Credo)
+-- =====================================================================
+-- Booking details saved when a customer starts a Credo payment, read
+-- back once Credo confirms it, then deleted. See migration-credo.sql.
+-- =====================================================================
+
+CREATE TABLE pending_payments (
+    reference          VARCHAR(100) PRIMARY KEY,      -- our own CRD-... reference
+    gateway            VARCHAR(20)  NOT NULL DEFAULT 'credo',
+    gateway_reference  VARCHAR(100),                  -- Credo's own reference
+    expected_kobo      BIGINT       NOT NULL,
+    details            JSONB        NOT NULL,
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_pending_payments_gateway_reference ON pending_payments(gateway_reference);
