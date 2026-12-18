@@ -22,11 +22,12 @@ async function loadBooking(reference) {
             t.departure_time,
             term.name AS terminal_name,
             (SELECT string_agg(seat_number, ', ' ORDER BY seat_number) FROM seat_holds WHERE booking_id = b.id) AS seat_numbers,
-            pab.sender_name, pab.sender_phone, pab.sender_email,
-            pab.receiver_name, pab.receiver_phone,
-            pab.description, pab.weight_kg, pab.declared_value_kobo,
-            COALESCE(pab.from_city, r.from_city) AS from_city,
-            COALESCE(pab.to_city, r.to_city) AS to_city
+            -- The whole parcel row as one JSON object, so a column that
+            -- doesn't exist in the live database can never break this
+            -- query (it just comes back missing from the email).
+            to_jsonb(pab) AS parcel,
+            r.from_city AS route_from_city,
+            r.to_city AS route_to_city
          FROM bookings b
          LEFT JOIN passenger_bookings pb ON pb.booking_id = b.id
          LEFT JOIN parcel_bookings pab ON pab.booking_id = b.id
@@ -37,7 +38,25 @@ async function loadBooking(reference) {
         [reference]
     );
 
-    return result.rows[0] || null;
+    const row = result.rows[0];
+    if (!row) return null;
+
+    // Flatten the parcel fields (if any) back onto the booking, in the
+    // shape the email template expects.
+    const parcel = row.parcel || {};
+    return {
+        ...row,
+        sender_name: parcel.sender_name,
+        sender_phone: parcel.sender_phone,
+        sender_email: parcel.sender_email,
+        receiver_name: parcel.receiver_name,
+        receiver_phone: parcel.receiver_phone,
+        description: parcel.description,
+        weight_kg: parcel.weight_kg,
+        declared_value_kobo: parcel.declared_value_kobo,
+        from_city: parcel.from_city || row.route_from_city,
+        to_city: parcel.to_city || row.route_to_city
+    };
 }
 
 // event: "new" | "cancelled" | "refunded"
