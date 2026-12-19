@@ -456,6 +456,60 @@ ${rows.join("\n")}
     return send(to, `${icons[event]} ${prefix}: ${subjectBits}`, html);
 }
 
+// Evening email to the company: tomorrow's passengers, one section per
+// trip — printable, so staff can carry a paper copy to the terminal.
+async function sendDailyPassengerListEmail(to, { travelDate, trips }) {
+    const dateText = new Date(`${travelDate}T00:00:00Z`).toLocaleDateString("en-GB", {
+        weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+    });
+
+    const totalPassengers = trips.reduce((n, t) => n + t.passengers.length, 0);
+    const totalSeats = trips.reduce((n, t) => n + t.seatsBooked, 0);
+
+    const cell = "padding:8px 6px; border-bottom:1px solid #e7edf3; font-size:13px; color:#0f172a; vertical-align:top;";
+    const head = "padding:8px 6px; border-bottom:2px solid #d9e2ec; font-size:11px; color:#64748b; text-align:left; text-transform:uppercase; letter-spacing:.4px;";
+
+    const sections = trips.map((trip) => {
+        const meta = [trip.vehicle, trip.driver ? `Driver: ${trip.driver}` : ""].filter(Boolean).map(esc).join(" &nbsp;·&nbsp; ");
+
+        const body = trip.passengers.length === 0
+            ? `<p style="margin:10px 0 0; color:#94a3b8; font-size:13px;">No passengers yet.</p>`
+            : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px; border-collapse:collapse;">
+<tr><th style="${head}">Seat</th><th style="${head}">Passenger</th><th style="${head}">Phone</th><th style="${head}">Pickup</th><th style="${head}">Ref</th></tr>
+${trip.passengers.map((p) => `<tr>
+<td style="${cell} font-weight:bold;">${esc(p.seat_numbers || "—")}</td>
+<td style="${cell}">${esc(p.passenger_name)}</td>
+<td style="${cell}"><a href="tel:${esc(p.passenger_phone)}" style="color:#0f172a; text-decoration:none;">${esc(p.passenger_phone)}</a></td>
+<td style="${cell}">${esc(p.terminal_name || "")}</td>
+<td style="${cell} font-size:12px; color:#475569;">${esc(p.reference)}</td>
+</tr>`).join("\n")}
+</table>`;
+
+        return `<tr><td style="padding:0 32px 26px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e7edf3; border-radius:12px;"><tr><td style="padding:16px 18px;">
+<p style="margin:0; color:#0f172a; font-size:16px; font-weight:bold;">${esc(trip.route)} · ${esc(trip.departureTime)}</p>
+<p style="margin:4px 0 0; color:#0891a8; font-size:13px; font-weight:bold;">${trip.seatsBooked} of ${trip.totalSeats || "?"} seats booked</p>
+${meta ? `<p style="margin:4px 0 0; color:#64748b; font-size:12px;">${meta}</p>` : ""}
+${body}
+</td></tr></table>
+</td></tr>`;
+    }).join("\n");
+
+    const html = wrapper(`
+<tr><td style="padding:32px 32px 20px;">
+<p style="margin:0; color:#0891a8; font-size:13px; font-weight:bold; letter-spacing:.5px;">TOMORROW'S PASSENGER LIST</p>
+<p style="margin:6px 0 0; color:#0f172a; font-size:20px; font-weight:bold;">${esc(dateText)}</p>
+<p style="margin:6px 0 0; color:#64748b; font-size:14px;">${totalPassengers} booking${totalPassengers === 1 ? "" : "s"} · ${totalSeats} seat${totalSeats === 1 ? "" : "s"} across ${trips.length} trip${trips.length === 1 ? "" : "s"}</p>
+</td></tr>
+${trips.length ? sections : `<tr><td style="padding:0 32px 26px;"><p style="margin:0; color:#94a3b8;">No active trips.</p></td></tr>`}
+<tr><td style="padding:0 32px 28px;">
+<p style="margin:0; color:#94a3b8; font-size:12px; line-height:1.6;">Bookings made after this email was sent aren't on it. Scan tickets with Admin → Check-in to be sure.</p>
+</td></tr>
+    `);
+
+    return send(to, `🧾 Passenger list for ${dateText}: ${totalSeats} seat${totalSeats === 1 ? "" : "s"} booked`, html);
+}
+
 module.exports = {
     sendVerificationEmail,
     sendPassengerReceiptEmail,
@@ -469,5 +523,6 @@ module.exports = {
     sendCancellationEmail,
     sendRefundEmail,
     sendPasswordResetEmail,
-    sendAdminBookingAlertEmail
+    sendAdminBookingAlertEmail,
+    sendDailyPassengerListEmail
 };
