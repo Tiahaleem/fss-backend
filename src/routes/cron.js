@@ -16,6 +16,7 @@ const router = express.Router();
 const pool = require("../db");
 const { sendDepartureReminderEmail, sendAdvanceReminderEmail } = require("../email");
 const { sendDepartureReminderSMS, sendAdvanceReminderSMS } = require("../sms");
+const { sendDailyPassengerListIfDue, sendPassengerList, lagosNow, addDays } = require("../passengerList");
 
 const CRON_SECRET = process.env.CRON_SECRET;
 
@@ -35,9 +36,35 @@ router.get("/send-departure-reminders", (req, res) => {
     reminderRunInProgress = true;
     res.json({ status: "started" });
 
-    runReminders()
-        .catch((err) => console.error("Reminder run failed:", err.message))
-        .finally(() => { reminderRunInProgress = false; });
+    // The reminders and the evening passenger list run side by side —
+    // a problem with one never stops the other.
+    Promise.allSettled([
+        runReminders().catch((err) => console.error("Reminder run failed:", err.message)),
+        sendDailyPassengerListIfDue().catch((err) => console.error("Daily passenger list failed:", err.message))
+    ]).finally(() => { reminderRunInProgress = false; });
+});
+
+// =========================
+// GET /api/cron/passenger-list?key=...  — send tomorrow's list NOW
+// =========================
+// For testing, or to resend: emails the list straight away, without
+// waiting for 8 pm. Add &date=YYYY-MM-DD for a different day.
+router.get("/passenger-list", async (req, res) => {
+    if (!CRON_SECRET || req.query.key !== CRON_SECRET) {
+        return res.status(401).json({ error: "Invalid or missing key." });
+    }
+
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || "")
+        ? req.query.date
+        : addDays(lagosNow().date, 1);
+
+    try {
+        const summary = await sendPassengerList(date);
+        res.json({ sent: true, ...summary });
+    } catch (err) {
+        console.error("GET /api/cron/passenger-list failed:", err.message);
+        res.status(500).json({ error: "Couldn't send the passenger list." });
+    }
 });
 
 // Stops two overlapping runs from sending the same reminder twice
