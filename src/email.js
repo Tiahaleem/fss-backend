@@ -125,11 +125,12 @@ async function sendPassengerReceiptEmail(to, { passengerName, reference, route, 
 </td></tr>
 <tr><td style="padding:28px 32px;" align="center">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background-color:#08b6d6; border-radius:50px;">
-<a href="${SITE_URL}/track.html?ref=${encodeURIComponent(reference)}" style="display:inline-block; padding:14px 32px; color:#ffffff; font-size:14px; font-weight:bold; text-decoration:none;">Track Your Trip</a>
+<a href="${SITE_URL}/ticket.html?ref=${encodeURIComponent(reference)}" style="display:inline-block; padding:14px 32px; color:#ffffff; font-size:14px; font-weight:bold; text-decoration:none;">Show My Ticket &amp; QR Code</a>
 </td></tr></table>
+<p style="margin:14px 0 0; font-size:13px;"><a href="${SITE_URL}/track.html?ref=${encodeURIComponent(reference)}" style="color:#08b6d6; text-decoration:underline;">Track your trip</a></p>
 </td></tr>
 <tr><td style="padding:0 32px 32px;">
-<p style="margin:0; color:#64748b; font-size:13px; line-height:1.6; text-align:center;">Reference: <strong>${reference}</strong> — please arrive 20 minutes before departure with a valid photo ID.</p>
+<p style="margin:0; color:#64748b; font-size:13px; line-height:1.6; text-align:center;">Reference: <strong>${reference}</strong> — show your ticket's QR code at the terminal, and please arrive 20 minutes before departure with a valid photo ID.</p>
 </td></tr>
     `);
 
