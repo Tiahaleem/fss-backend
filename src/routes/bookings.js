@@ -138,7 +138,7 @@ router.get("/:reference/ticket", async (req, res) => {
         const result = await pool.query(
             `SELECT
                 b.reference, b.status, b.price_kobo,
-                pb.passenger_name, pb.travel_date,
+                pb.passenger_name, pb.travel_date, pb.boarded_at,
                 r.from_city, r.to_city, r.duration,
                 t.departure_time,
                 v.name AS vehicle_name, v.plate_number AS vehicle_plate,
@@ -181,7 +181,8 @@ router.get("/:reference/ticket", async (req, res) => {
             terminalName: row.terminal_name,
             terminalAddress: row.terminal_address,
             price: `₦${(Number(row.price_kobo) / 100).toLocaleString()}`,
-            maxLuggageKg
+            maxLuggageKg,
+            boardedAt: row.boarded_at
         });
     } catch (err) {
         console.error("GET /api/bookings/:reference/ticket failed:", err);
